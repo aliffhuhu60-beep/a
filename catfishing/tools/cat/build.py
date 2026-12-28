@@ -108,9 +108,9 @@ pads_isl = (UU < .075) & (VV > .510) & (VV < .72)
 pink = (S[..., 0] - S[..., 1] > .13) & (S[..., 0] > .55) & (lum > .5)
 PADS = np.asarray(Image.fromarray(((pads_isl & pink) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4)), np.float32) / 255
 eyeD = np.sqrt((AX - .0195) ** 2 + (PY - .2645) ** 2 * 1.35 + (PZ - .296) ** 2)
-RIM = smooth(.0125, .0092, eyeD) * (HD > .5)
-NOSE = np.clip(smooth(.0085, .0065, np.sqrt(AX ** 2 * .9 + (PY - .2475) ** 2 * 1.5 + (PZ - .3215) ** 2 * .7)), 0, 1)
-LIP = smooth(.0032, .0016, np.abs(PY - (.2345 - .10 * AX))) * smooth(.297, .305, PZ) * smooth(.018, .012, AX)
+RIM = smooth(.0113, .0092, eyeD) * (HD > .5)
+NOSE = smooth(.0010, -.0004, AX - (.0016 + .0050 * np.clip((PY - .2415) / .0075, 0, 1))) * smooth(.2408, .2418, PY) * smooth(.2515, .2500, PY) * smooth(.3115, .3135, PZ)
+LIP = np.maximum(smooth(.0016, .0006, np.abs(PY - (.2352 - .16 * AX + 6 * AX ** 2))) * smooth(.300, .306, PZ) * smooth(.016, .010, AX), smooth(.0011, .0004, AX) * smooth(.2342, .2352, PY) * smooth(.2425, .2415, PY) * smooth(.312, .315, PZ)) * .8
 INNER_EAR = np.clip(ER, 0, 1) * smooth(.25, .7, (S[..., 0] - S[..., 2]) * 2.2) * smooth(.45, .6, lum)
 MOUTH_ISL = (UU < .1) & (VV > .719)
 rgb = lambda *c: np.array(c, np.float32) / 255
@@ -130,7 +130,7 @@ def finish(col, nose, pad, rim, ear, lip, detail):
 
 def oyen():
     n1, n2 = fbm(PP * 22, 11), fbm(PP * 60, 21); wob = (n1 - .5)
-    base = mix(np.broadcast_to(rgb(214, 138, 66), PP.shape), np.broadcast_to(rgb(190, 108, 44), PP.shape), smooth(.35, .65, n1)); dark = rgb(138, 64, 22); light = rgb(246, 226, 196)
+    base = mix(np.broadcast_to(rgb(205, 128, 62), PP.shape), np.broadcast_to(rgb(180, 100, 42), PP.shape), smooth(.35, .65, n1)); dark = rgb(126, 58, 22); light = rgb(246, 226, 196)
     def band(ph, lo, hi): return smooth(lo, hi, np.sin(ph) * .5 + .5)
     flank = band((PZ + (PY - .24) * .30 + wob * .045) * 2 * np.pi / .036 + 1.2 * np.sin(PZ * 40), .46, .86) * smooth(.180, .215, PY) * (.55 + .7 * smooth(.35, .6, n2))
     spine = smooth(.016, .006, AX + wob * .012) * smooth(.268, .285, PY)
@@ -144,24 +144,24 @@ def oyen():
     st = st * (1 - HD) + np.maximum(np.maximum(fore, crown), ck) * HD
     col = mix(base, np.broadcast_to(dark, PP.shape), np.clip(st, 0, 1) * .80)
     belly = smooth(.198, .172, PY + wob * .02) * (1 - LG) * (1 - TL) * (1 - HD) + LG * smooth(.045, .018, PY + wob * .02) * .75 + .55 * smooth(.030, .018, AX) * smooth(.24, .20, PY) * smooth(.12, .19, PZ)
-    muzzle = np.maximum(smooth(.2475, .2415, PY + wob * .006) * smooth(.255, .275, PZ), smooth(.0225, .0175, np.sqrt(AX ** 2 + (PY - .240) ** 2 + (PZ - .312) ** 2) + wob * .004)) * HD
-    spec = smooth(.0165, .0140, eyeD + wob * .006) * HD * .75
+    muzzle = np.maximum(smooth(.2430, .2310, PY + wob * .012) * smooth(.250, .285, PZ), smooth(.0215, .0125, np.sqrt(AX ** 2 + (PY - .240) ** 2 + (PZ - .312) ** 2) + wob * .010)) * HD
+    spec = smooth(.0190, .0125, eyeD + wob * .012) * HD * .42
     col = mix(col, np.broadcast_to(light, PP.shape), np.clip(np.maximum(np.maximum(belly, muzzle), spec), 0, 1) * .88)
-    return finish(col, rgb(196, 112, 96), rgb(214, 140, 126), rgb(92, 52, 36), rgb(226, 168, 146), rgb(120, 66, 50), .75)
+    return finish(col, rgb(178, 96, 82), rgb(208, 132, 118), rgb(92, 52, 36), rgb(226, 168, 146), rgb(120, 66, 50), .75)
 
 
 def hitam():
     n = fbm(PP * 26, 31); g = smooth(.3, .7, n)
-    col = mix(np.broadcast_to(rgb(17, 16, 17), PP.shape), np.broadcast_to(rgb(31, 27, 26), PP.shape), g * .7)
+    col = mix(np.broadcast_to(rgb(20, 18, 18), PP.shape), np.broadcast_to(rgb(38, 32, 29), PP.shape), g * .7)
     ghost = smooth(.6, .95, np.sin((PZ + (PY - .24) * .3) * 2 * np.pi / .04) * .5 + .5) * .16 * (1 - HD)
     col = col * (1 - ghost[..., None]) + rgb(48, 36, 28) * (smooth(.20, .17, PY) * .10 * (1 - LG))[..., None]
     return finish(col, rgb(24, 21, 22), rgb(44, 37, 38), rgb(10, 9, 10), rgb(74, 58, 56), rgb(12, 11, 11), .55)
 
 
 def puteh():
-    n = fbm(PP * 24, 41); col = mix(np.broadcast_to(rgb(246, 243, 237), PP.shape), np.broadcast_to(rgb(228, 221, 210), PP.shape), smooth(.35, .75, n) * .6)
+    n = fbm(PP * 24, 41); col = mix(np.broadcast_to(rgb(232, 228, 220), PP.shape), np.broadcast_to(rgb(214, 206, 194), PP.shape), smooth(.35, .75, n) * .6)
     col = mix(col, np.broadcast_to(rgb(214, 203, 188), PP.shape), LG * smooth(.03, .0, PY) * .35)
-    return finish(col, rgb(226, 154, 148), rgb(232, 168, 162), rgb(186, 132, 124), rgb(240, 190, 180), rgb(200, 140, 134), .30)
+    return finish(col, rgb(208, 130, 124), rgb(226, 160, 154), rgb(186, 132, 124), rgb(240, 190, 180), rgb(200, 140, 134), .30)
 
 
 def pad_edges(img):
@@ -178,16 +178,16 @@ def iris(inner, outer, ring, slit):
     r = np.hypot(X, Y); a = np.arctan2(Y, X); rr = np.random.default_rng(3); k = np.interp((a + np.pi) / (2 * np.pi) * 720, np.arange(721), np.append(v := rr.random(720), v[0])); k2 = np.interp((a + np.pi) / (2 * np.pi) * 150, np.arange(151), np.append(v := rr.random(150), v[0]))
     t = smooth(.25, .95, r + (k2 - .5) * .22); c = inner[None, None] * (1 - t[..., None]) + outer[None, None] * t[..., None]
     c = c * (.74 + .5 * (.6 * k + .4 * k2))[..., None]; c = mix(c, np.broadcast_to(ring, c.shape), smooth(.80, 1.0, r) * .9)
-    pup = np.sqrt((X / slit) ** 2 + (Y / .70) ** 2); c = c * (smooth(.92, 1.12, pup) * .97 + .03)[..., None]
+    pup = np.sqrt((X / slit) ** 2 + (Y / .60) ** 2); c = c * (smooth(.92, 1.12, pup) * .97 + .03)[..., None]
     return Image.fromarray((np.clip(c, 0, 1) * 255).astype(np.uint8))
 
 
 CATS = {
-    "oyen": dict(coat=oyen, iris=(rgb(232, 170, 60), rgb(196, 110, 26), rgb(66, 32, 10), .40), whisk=(.96, .93, .88), skin=(.55, .32, .25),
+    "oyen": dict(coat=oyen, iris=(rgb(232, 170, 60), rgb(196, 110, 26), rgb(66, 32, 10), .43), whisk=(.96, .93, .88), skin=(.55, .32, .25),
                  shape=lambda: .0060 * bellyw + .0030 * cheekw + .0015 * thighw + .0012 * chestw, fur=1.0),
-    "hitam": dict(coat=hitam, iris=(rgb(250, 206, 66), rgb(214, 160, 24), rgb(58, 40, 6), .30), whisk=(.30, .29, .30), skin=(.16, .11, .11),
+    "hitam": dict(coat=hitam, iris=(rgb(250, 206, 66), rgb(214, 160, 24), rgb(58, 40, 6), .42), whisk=(.30, .29, .30), skin=(.16, .11, .11),
                   shape=lambda: -.0060 * bellyw - .0016 * cheekw - .0010 * legw, fur=1.0),
-    "puteh": dict(coat=puteh, iris=(rgb(168, 212, 236), rgb(84, 146, 196), rgb(28, 52, 82), .46), whisk=(.98, .98, .97), skin=(.72, .46, .42),
+    "puteh": dict(coat=puteh, iris=(rgb(168, 212, 236), rgb(84, 146, 196), rgb(28, 52, 82), .45), whisk=(.98, .98, .97), skin=(.72, .46, .42),
                   shape=lambda: .0010 * bellyw + .0018 * cheekw, fur=1.0),
 }
 torso = w("hips", "spine1", "spine2", "chest"); bellyw = torso * smooth(.29, .20, y) * np.exp(-((z + .03) / .13) ** 2); chestw = torso * smooth(.28, .2, y) * np.exp(-((z - .14) / .06) ** 2)
@@ -280,3 +280,8 @@ for name, (f, dur, loop, speed) in CLIPS.items():
     sm.append(dict(input=ti, output=g.acc(H.astype("f"), "VEC3"), interpolation="LINEAR")); ch.append(dict(sampler=len(sm) - 1, target=dict(node=b + IDX["hips"], path="translation")))
     g.j["animations"].append(dict(name=name, channels=ch, samplers=sm, extras=dict(loop=loop, speed=round(speed, 3))))
 g.save(f"{out}/animations/cat-clips.glb")
+
+# ---- shared eye-white ------------------------------------------------------------------------
+b_ = open(src, "rb").read(); n_ = struct.unpack("<I", b_[12:16])[0]; j_ = json.loads(b_[20:20 + n_]); v_ = j_["bufferViews"][j_["images"][14]["bufferView"]]; o_ = 28 + n_ + v_.get("byteOffset", 0)
+sc = np.asarray(Image.open(io.BytesIO(b_[o_:o_ + v_["byteLength"]])).convert("RGBA").resize((512, 256), Image.LANCZOS), np.float32); sc[..., :3] = sc[..., :3] * .42 + 14
+Image.fromarray(sc.astype(np.uint8)).save(f"{out}/characters/sclera.webp", quality=85, exact=True)

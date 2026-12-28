@@ -118,7 +118,7 @@ def solve(p):
         ea = q["ear"] if np.isscalar(q["ear"]) else q["ear"][0 if k > 0 else 1]
         fk(f"ear.{s}", R["head"] @ ry(np.radians(k * q["eary"])) @ rx(np.radians(-ea)) @ rz(np.radians(-k * abs(ea) * .45)))
         fk(f"eye.{s}", R["head"] @ euler(q["eyep"], q["eyey"], 0))
-        fk(f"lidT.{s}", R["head"] @ rx(np.radians(46 * q["lid"])))
+        fk(f"lidT.{s}", R["head"] @ rx(np.radians(46 * (.17 + .83 * q["lid"]))))
         fk(f"lidB.{s}", R["head"] @ rx(np.radians(-16 * q["lid"])))
     r = R["hips"] @ rx(np.radians(q["tp"]))
     for i in range(TAIL_N):
