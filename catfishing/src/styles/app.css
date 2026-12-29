@@ -254,3 +254,7 @@ dialog.narrow { width: min(400px, calc(100vw - 32px)); }
 @media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 .calm * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 @media (forced-colors: active) { .seg label:has(:checked), .cat-card:has(:checked) { outline: 3px solid Highlight; } }
+
+/* Netlify's free plan adds a badge in the bottom right corner. Keep buttons clear of it while it is there. */
+:root:has(#nl-badge-frame) :is(.screen:not(.menu), .hud, .reveal) { bottom: 56px; }
+:root:has(#nl-badge-frame) .toast { bottom: 72px; }
