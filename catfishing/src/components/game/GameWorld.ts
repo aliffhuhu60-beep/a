@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { CatActor } from '../characters/CatActor';
 import { CameraRig } from '../camera/CameraRig';
+import { CATS } from '../characters/catalog';
+import { text } from '../../i18n';
 import type { CreekAssets } from '../environment/assets';
 import { buildCreek, DRY_LAYER, type Creek } from '../environment/buildCreek';
 import { Splash } from '../environment/Splash';
@@ -45,6 +47,7 @@ export class GameWorld {
   private stageClock = 0;
   private idleClock = 3;
   private idleGaze = new THREE.Vector3(0, -0.1, 0.6);
+  private body = [new THREE.Vector3(), new THREE.Vector3()];
   private started = false;
   private labels: Labels;
   private readonly api: World;
@@ -114,7 +117,7 @@ export class GameWorld {
       this.catReady = true;
     } catch (e) {
       this.wanted = null;
-      if (useGame.getState().screen === 'game') useGame.getState().fail(`${id[0].toUpperCase()}${id.slice(1)} could not be loaded. Check your connection and try again.`);
+      if (useGame.getState().screen === 'game') useGame.getState().fail(text().hud.errorCat(CATS[id].name));
       console.warn(e);
     }
   }
@@ -160,7 +163,7 @@ export class GameWorld {
         try { if (this.seq.next(step).done) this.seq = null; } catch (e) {
           console.error(e);
           this.stop();
-          useGame.getState().fail('Something went wrong in the creek. Nobody was selected in this attempt.');
+          useGame.getState().fail(text().hud.errorRound);
         }
       }
       if (!this.seq) this.idle(step, s);
@@ -176,7 +179,7 @@ export class GameWorld {
     this.camera.updateMatrixWorld();
     const ses = s.session;
     if (ses && this.names.key !== ses.people) this.names = { key: ses.people, map: displayNames(ses.people) };
-    this.labels.update(dt, this.school.fish.values(), this.names.map, s.target, this.camera, width, height, s.screen === 'game' && set.labels, this.rig.shot);
+    this.labels.update(dt, this.school.fish.values(), this.names.map, s.target, this.camera, width, height, s.screen === 'game' && set.labels, this.rig.shot, c ? ['chest', 'hip'].map((_, i) => this.body[i].set(c.pos.x + Math.sin(c.yaw) * (i ? -0.12 : 0.1), c.pos.y + 0.17, c.pos.z + Math.cos(c.yaw) * (i ? -0.12 : 0.1))) : []);
   }
 
   /** Between turns and behind menus the cat simply lives there. */

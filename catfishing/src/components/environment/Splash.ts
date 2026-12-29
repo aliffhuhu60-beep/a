@@ -42,7 +42,7 @@ export class Splash {
   spray(at: THREE.Vector3, count: number, speed: number) {
     for (let i = 0; i < count * this.budget; i++) {
       const a = Math.random() * 6.283, u = Math.random();
-      this.emit(at.x + Math.cos(a) * 0.05, at.y + (Math.random() - 0.3) * 0.09, at.z + Math.sin(a) * 0.05, Math.cos(a) * speed * (0.4 + u), speed * (Math.random() * 1.1 - 0.15), Math.sin(a) * speed * (0.4 + u), 0.0016 + Math.random() ** 3 * 0.0045);
+      this.emit(at.x + Math.cos(a) * 0.05, at.y + (Math.random() - 0.3) * 0.09, at.z + Math.sin(a) * 0.05, Math.cos(a) * speed * (0.4 + u), speed * (Math.random() * 1.1 - 0.15), Math.sin(a) * speed * (0.4 + u), 0.0013 + Math.random() ** 3 * 0.0028);
     }
   }
   update(dt: number, floor: (x: number, z: number) => number) {

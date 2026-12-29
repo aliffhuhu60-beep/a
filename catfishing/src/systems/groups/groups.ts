@@ -15,12 +15,6 @@ export function groupCount(n: number, { by, value }: GroupRule): number {
 export function groupSizes(n: number, groups: number): number[] {
   return Array.from({ length: groups }, (_, i) => Math.floor(n / groups) + (i < n % groups ? 1 : 0));
 }
-export function describeSizes(n: number, rule: GroupRule): string {
-  const sizes = groupSizes(n, groupCount(n, rule));
-  if (!sizes.length) return 'Add people to see the group sizes';
-  return `${n} ${n === 1 ? 'person' : 'people'} in ${sizes.length} ${sizes.length === 1 ? 'group' : 'groups'} of ${[...new Set(sizes)].join(' or ')}`;
-}
-
 const pairKey = (a: string, b: string) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 export function repeatedPairs(groups: readonly { memberIds: string[] }[], seen: ReadonlySet<string>) {
   let n = 0;

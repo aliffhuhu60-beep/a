@@ -9,7 +9,7 @@ import { SPECIES, SPECIES_IDS, type Species } from './species';
 export type FishAssets = Record<SpeciesId, { geo: THREE.BufferGeometry; map: THREE.Texture; normal: THREE.Texture }>;
 export async function loadFish(p: Progress): Promise<FishAssets> {
   const out = {} as FishAssets;
-  await Promise.all(SPECIES_IDS.map((id) => p.track(SPECIES[id].label.toLowerCase(), (async () => {
+  await Promise.all(SPECIES_IDS.map((id) => p.track('fish', (async () => {
     const [geo, map, normal] = await Promise.all([geometries(`fish/${id}/${id}.glb`), tex(`fish/${id}/color.webp`, { srgb: true }), tex(`fish/${id}/normal.webp`)]);
     out[id] = { geo: Object.values(geo)[0], map, normal };
   })())));

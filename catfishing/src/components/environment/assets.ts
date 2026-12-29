@@ -17,7 +17,7 @@ const KITS = {
 
 export async function loadCreek(p: Progress, lowMemory: boolean): Promise<CreekAssets> {
   const kits: Record<string, Kit> = {};
-  const jobs: Promise<unknown>[] = Object.entries(KITS).map(([name, folder]) => p.track(name, (async () => {
+  const jobs: Promise<unknown>[] = Object.entries(KITS).map(([name, folder]) => p.track('plants', (async () => {
     const base = `environment/${folder}/${name}`;
     const [geo, map, normalMap] = await Promise.all([geometries(`${base}.glb`), tex(`${base}_diff.webp`, { srgb: true }), tex(`${base}_nor.webp`)]);
     kits[name] = { geo, map, normalMap };
@@ -27,9 +27,9 @@ export async function loadCreek(p: Progress, lowMemory: boolean): Promise<CreekA
     return { map, normal };
   };
   const [pebbles, mud, forest, rock, bark, leaves, backdrop, hdr] = await Promise.all([
-    p.track('river pebbles', surface('ganges_river_pebbles')), p.track('creek mud', surface('brown_mud_leaves_01')), p.track('forest floor', surface('forrest_ground_01')), p.track('mossy rock', surface('mossy_rock')),
-    p.track('tree bark', surface('bark_brown_02')), p.track('canopy', tex('environment/trees/leaves.webp', { srgb: true })),
-    p.track('forest', tex(lowMemory ? 'environment/forest_backdrop_low.webp' : 'environment/forest_backdrop.webp', { srgb: true })), p.track('daylight', environment('environment/forest_1k.hdr')),
+    p.track('creek', surface('ganges_river_pebbles')), p.track('creek', surface('brown_mud_leaves_01')), p.track('creek', surface('forrest_ground_01')), p.track('creek', surface('mossy_rock')),
+    p.track('creek', surface('bark_brown_02')), p.track('plants', tex('environment/trees/leaves.webp', { srgb: true })),
+    p.track('creek', tex(lowMemory ? 'environment/forest_backdrop_low.webp' : 'environment/forest_backdrop.webp', { srgb: true })), p.track('creek', environment('environment/forest_1k.hdr')),
   ]);
   await Promise.all(jobs);
   return { kits, ground: { pebbles, mud, forest, rock }, bark, leaves, backdrop, hdr: hdr as THREE.DataTexture };

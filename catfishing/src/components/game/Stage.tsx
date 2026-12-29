@@ -7,6 +7,9 @@ import { useSettings } from '../../store/settings';
 import type { Quality } from '../../types';
 import type { GameWorld } from './GameWorld';
 
+/** `?test=film`: time only moves when a test asks for it, so slow software rendering can show any moment. */
+interface Film { __film?: { pending: number; run: (seconds: number) => void } }
+
 const DPR: Record<Quality, number> = { low: 1, medium: 1.35, high: 1.75 };
 
 /** Lowers resolution, never the rules, when a device cannot keep up; raises it again when it can. */
@@ -26,16 +29,25 @@ function useResolution(quality: Quality, locked: boolean) {
 }
 
 function View({ world, quality, onFrame, locked, warp }: { world: GameWorld; quality: Quality; onFrame: () => void; locked: boolean; warp: () => number }) {
-  const { gl, set, size } = useThree(), adapt = useResolution(quality, locked), drawn = useRef(0);
+  const { gl, set, size, advance } = useThree(), adapt = useResolution(quality, locked), drawn = useRef(0);
   useLayoutEffect(() => {
     set({ camera: world.camera });
     gl.shadowMap.autoUpdate = false;
   }, [gl, set, world]);
   useLayoutEffect(() => world.setQuality(quality), [quality, world]);
+  useEffect(() => {
+    if (!locked || new URLSearchParams(location.search).get('test') !== 'film') return;
+    const film = { pending: 0, run: (seconds: number) => { film.pending = seconds; advance(performance.now() / 1000); } };
+    (window as unknown as Film).__film = film;
+    film.run(0.1);
+    film.run(0.1);
+  }, [advance, locked]);
   useFrame((_, dt) => {
     adapt(dt);
     const n = warp();
-    for (let i = 0; i < n; i++) world.update(Math.min(dt, 0.05), size.width, size.height);
+    const film = (window as unknown as Film).__film?.pending ?? 0;
+    if (locked && film) { (window as unknown as Film).__film!.pending = 0; for (let i = 0; i < Math.round(film * 30); i++) world.update(1 / 30, size.width, size.height); }
+    else for (let i = 0; i < n; i++) world.update(Math.min(dt, 0.05), size.width, size.height);
     world.water.prepare(gl, world.scene, world.camera);
     gl.shadowMap.needsUpdate = true;
     if (++drawn.current === 2) onFrame();
@@ -44,15 +56,15 @@ function View({ world, quality, onFrame, locked, warp }: { world: GameWorld; qua
 }
 
 export function Stage({ world, onFrame, onLost }: { world: GameWorld; onFrame: () => void; onLost: () => void }) {
-  const quality = useSettings((s) => s.quality), [test] = useState(() => new URLSearchParams(location.search).has('test'));
+  const quality = useSettings((s) => s.quality), [test] = useState(() => new URLSearchParams(location.search).get('test'));
   return (
     <Canvas
       className="stage" scene={world.scene} camera={world.camera} shadows={{ type: THREE.PCFShadowMap }}
-      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, preserveDrawingBuffer: test }}
+      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, preserveDrawingBuffer: test !== null }}
       onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); onLost(); })}
-      aria-hidden
+      frameloop={test === 'film' ? 'never' : 'always'} aria-hidden
     >
-      <View world={world} quality={quality} onFrame={onFrame} locked={test} warp={() => (test ? (window as unknown as { __warp?: number }).__warp ?? 1 : 1)} />
+      <View world={world} quality={quality} onFrame={onFrame} locked={test !== null} warp={() => (test !== null ? (window as unknown as { __warp?: number }).__warp ?? 1 : 1)} />
       {quality !== 'low' && <Post high={quality === 'high'} />}
     </Canvas>
   );

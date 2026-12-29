@@ -3,25 +3,26 @@ import { useGame } from '../../store/game';
 import { useSettings, type Channel } from '../../store/settings';
 import { audio } from '../../systems/audio/audio';
 import manifest from '../../../asset-manifest.json';
-import { Segmented, Switch } from './controls';
+import { useT } from '../../i18n';
+import { LanguageSwitch, Segmented, Switch } from './controls';
 import { Confirm, Dialog } from './Dialog';
 import { Icon } from './Icon';
 
-const CH: readonly (readonly [Channel, string])[] = [['ambience', 'Ambience'], ['music', 'Music'], ['effects', 'Effects']];
+const CH: readonly Channel[] = ['ambience', 'music', 'effects'];
 function Volume() {
-  const s = useSettings();
+  const s = useSettings(), t = useT();
   return (
     <div className="setting">
-      <h3>Sound</h3>
-      <Switch title="Mute everything" checked={s.muted} onChange={(muted) => s.set({ muted })} />
-      {CH.map(([c, label]) => {
-        const off = s.channelMuted[c], pct = Math.round(s.volume[c] * 100);
+      <h3>{t.settings.sound}</h3>
+      <Switch title={t.settings.muteAll} checked={s.muted} onChange={(muted) => s.set({ muted })} />
+      {CH.map((c) => {
+        const label = t.settings[c], off = s.channelMuted[c], pct = Math.round(s.volume[c] * 100);
         return (
           <div className="volume" key={c}>
             <span>{label}</span>
-            <input type="range" min={0} max={100} value={pct} disabled={s.muted} aria-label={`${label} volume`} style={{ '--v': `${off ? 0 : pct}%` } as React.CSSProperties} onChange={(e) => s.setVolume(c, Number(e.target.value) / 100)} onPointerUp={() => audio.preview(c)} onKeyUp={() => audio.preview(c)} />
+            <input type="range" min={0} max={100} value={pct} disabled={s.muted} aria-label={t.settings.volume(label)} style={{ '--v': `${off ? 0 : pct}%` } as React.CSSProperties} onChange={(e) => s.setVolume(c, Number(e.target.value) / 100)} onPointerUp={() => audio.preview(c)} onKeyUp={() => audio.preview(c)} />
             <output className="num small soft">{off ? 0 : pct}%</output>
-            <button className="btn icon compact" disabled={s.muted} onClick={() => s.toggleChannel(c)} aria-pressed={off} aria-label={off ? `Turn ${label.toLowerCase()} on` : `Mute ${label.toLowerCase()}`}><Icon name={off || !pct ? 'mute' : 'sound'} /></button>
+            <button className="btn icon compact" disabled={s.muted} onClick={() => s.toggleChannel(c)} aria-pressed={off} aria-label={off ? t.settings.on(label) : t.settings.off(label)}><Icon name={off || !pct ? 'mute' : 'sound'} /></button>
           </div>
         );
       })}
@@ -29,53 +30,51 @@ function Volume() {
   );
 }
 function Settings({ onClose }: { onClose: () => void }) {
-  const s = useSettings();
+  const s = useSettings(), t = useT();
   return (
-    <Dialog title="Settings" onClose={onClose}>
+    <Dialog title={t.settings.title} onClose={onClose}>
+      <div className="setting"><h3>{t.language}</h3><LanguageSwitch /></div>
+      <hr className="divider" />
       <Volume />
       <hr className="divider" />
-      <div className="setting"><h3>Graphics</h3><Segmented label="Graphics quality" value={s.quality} onChange={(quality) => s.set({ quality })} options={[['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]} /><p className="soft small">Low suits older phones and laptops. High adds denser fur, plants and softer shading.</p></div>
-      <div className="setting"><h3>Pace</h3><Segmented label="Pace" value={s.pace} onChange={(pace) => s.set({ pace })} options={[['cinematic', 'Cinematic'], ['brisk', 'Brisk']]} /><p className="soft small">Brisk shortens the build-up before each catch, which helps with long lists.</p></div>
-      <div><Switch title="Name labels on fish" checked={s.labels} onChange={(labels) => s.set({ labels })} /><Switch title="Calm camera" checked={s.reducedMotion} onChange={(reducedMotion) => s.set({ reducedMotion })}>Keeps to slow, wide views and skips close-ups and interface motion.</Switch></div>
+      <div className="setting"><h3>{t.settings.graphics}</h3><Segmented label={t.settings.graphics} value={s.quality} onChange={(quality) => s.set({ quality })} options={[['low', t.settings.low], ['medium', t.settings.medium], ['high', t.settings.high]]} /><p className="soft small">{t.settings.graphicsText}</p></div>
+      <div className="setting"><h3>{t.settings.pace}</h3><Segmented label={t.settings.pace} value={s.pace} onChange={(pace) => s.set({ pace })} options={[['cinematic', t.settings.cinematic], ['brisk', t.settings.brisk]]} /><p className="soft small">{t.settings.paceText}</p></div>
+      <div><Switch title={t.settings.labels} checked={s.labels} onChange={(labels) => s.set({ labels })} /><Switch title={t.settings.calm} checked={s.reducedMotion} onChange={(reducedMotion) => s.set({ reducedMotion })}>{t.settings.calmText}</Switch></div>
     </Dialog>
   );
 }
 function Help({ onClose }: { onClose: () => void }) {
+  const t = useT();
   return (
-    <Dialog title="How to play" onClose={onClose}>
-      <ol className="steps">
-        <li><span>Add the people taking part. Each one becomes a single fish in the creek.</span></li>
-        <li><span>Pick people one by one, or sort everyone into groups.</span></li>
-        <li><span>Choose your cat. Oyen is quick and clumsy, Hitam waits and rarely misses, Puteh would rather splash.</span></li>
-        <li><span>Watch the hunt. The name on the caught fish is the person chosen.</span></li>
-      </ol>
-      <p className="hint">If a fish gets away, nobody is picked and the cat tries another one.</p>
-      <p className="soft small">Every pick is a fair random draw made before the cat moves. The cat’s character changes how a hunt looks and how often a fish escapes, never who is chosen. Names stay in this browser tab and are not sent anywhere.</p>
-      <p className="soft small">Press Escape during a game to pause.</p>
+    <Dialog title={t.help.title} onClose={onClose}>
+      <ol className="steps">{t.help.steps.map((x) => <li key={x}><span>{x}</span></li>)}</ol>
+      <p className="hint">{t.help.miss}</p>
+      <p className="soft small">{t.help.fair}</p>
+      <p className="soft small">{t.help.esc}</p>
     </Dialog>
   );
 }
 function Credits({ onClose }: { onClose: () => void }) {
-  const need = manifest.assets.filter((a) => a.credit), free = manifest.assets.filter((a) => a.licence.startsWith('CC0') && a.kind === 'audio');
+  const t = useT(), need = manifest.assets.filter((a) => a.credit), free = manifest.assets.filter((a) => a.licence.startsWith('CC0') && a.kind === 'audio');
   return (
-    <Dialog title="Credits and licences" onClose={onClose}>
-      <p className="soft small">Models used under Creative Commons Attribution 4.0, changed for this game.</p>
-      <ul className="credits-list">{need.map((a) => <li key={a.id}><b>{a.title}</b> by {a.author}<br /><a href={a.source ?? undefined} target="_blank" rel="noreferrer">{(a.source ?? '').replace('https://', '').slice(0, 44)}…</a><br /><span className="soft">{a.licence}. {a.changes}</span></li>)}</ul>
-      <p className="soft small">Rocks, plants, wood, ground textures and forest light: <a style={{ color: 'var(--teal)' }} href="https://polyhaven.com" target="_blank" rel="noreferrer">Poly Haven</a> (CC0). Recorded sounds, all CC0 from Freesound: {[...new Set(free.map((a) => a.author))].join(', ')}. Typefaces Manrope and Fraunces: SIL Open Font License 1.1.</p>
+    <Dialog title={t.credits.title} onClose={onClose}>
+      <p className="soft small">{t.credits.intro}</p>
+      <ul className="credits-list">{need.map((a) => <li key={a.id}><b>{a.title}</b> {t.credits.by} {a.author}<br /><a href={a.source ?? undefined} target="_blank" rel="noreferrer">{(a.source ?? '').replace('https://', '').slice(0, 44)}…</a><br /><span className="soft">{a.licence}. {t.credits.changes[a.id]}</span></li>)}</ul>
+      <p className="soft small">{t.credits.nature} <a style={{ color: 'var(--teal)' }} href="https://polyhaven.com" target="_blank" rel="noreferrer">Poly Haven</a> (CC0). {t.credits.sounds} {[...new Set(free.map((a) => a.author))].join(', ')}. {t.credits.fonts}</p>
     </Dialog>
   );
 }
 function Pause({ onClose }: { onClose: () => void }) {
-  const { open, finish, quit, session } = useGame(), [leave, setLeave] = useState(false);
-  if (leave) return <Confirm title="Leave this game?" text={session?.picks.length ? 'The picks so far stay available under Last results on the menu.' : 'Nobody has been picked yet, so there is nothing to keep.'} action="Leave" onNo={() => setLeave(false)} onYes={quit} />;
+  const t = useT(), { open, finish, quit, session } = useGame(), [leave, setLeave] = useState(false);
+  if (leave) return <Confirm title={t.pause.leaveTitle} text={session?.picks.length ? t.pause.leaveSome : t.pause.leaveNone} action={t.pause.leaveYes} onNo={() => setLeave(false)} onYes={quit} />;
   return (
-    <Dialog title="Paused" onClose={onClose} narrow>
+    <Dialog title={t.pause.title} onClose={onClose} narrow>
       <div className="stack" style={{ gap: 12 }}>
-        <button className="btn primary big" onClick={onClose}>Resume</button>
-        <button className="btn" onClick={() => open('settings')}>Settings</button>
-        <button className="btn" onClick={() => open('help')}>How to play</button>
-        <button className="btn" onClick={finish} disabled={session?.mode === 'individual' && !session.picks.length}>{session?.mode === 'groups' ? 'Show all groups' : 'Finish and see results'}</button>
-        <button className="btn quiet" onClick={() => setLeave(true)}>Back to menu</button>
+        <button className="btn primary big" onClick={onClose}>{t.pause.resume}</button>
+        <button className="btn" onClick={() => open('settings')}>{t.menu.settings}</button>
+        <button className="btn" onClick={() => open('help')}>{t.menu.help}</button>
+        <button className="btn" onClick={finish} disabled={session?.mode === 'individual' && !session.picks.length}>{session?.mode === 'groups' ? t.pause.groups : t.pause.finish}</button>
+        <button className="btn quiet" onClick={() => setLeave(true)}>{t.pause.leave}</button>
       </div>
     </Dialog>
   );

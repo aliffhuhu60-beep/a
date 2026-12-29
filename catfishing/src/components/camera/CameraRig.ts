@@ -10,7 +10,9 @@ export interface Inset { x: number; y: number }
 
 const SMOOTH: Record<Shot, number> = { menu: 1.6, portrait: 0.9, establish: 1.5, follow: 0.85, face: 0.8, fish: 0.75, low: 0.75, side: 0.42, splash: 0.4, recover: 0.8, reveal: 0.85, rest: 1.3 };
 const FOV: Record<Shot, number> = { menu: 40, portrait: 30, establish: 42, follow: 38, face: 27, fish: 32, low: 34, side: 38, splash: 34, recover: 36, reveal: 30, rest: 40 };
-const want = new THREE.Vector3(), aim = new THREE.Vector3(), right = new THREE.Vector3(), fwd = new THREE.Vector3(), tmp = new THREE.Vector3();
+const SWING: readonly Shot[] = ['fish', 'low', 'side', 'splash', 'recover'];
+const WIDE: readonly Shot[] = ['menu', 'establish', 'rest'];
+const want = new THREE.Vector3(), aim = new THREE.Vector3(), right = new THREE.Vector3(), fwd = new THREE.Vector3(), tmp = new THREE.Vector3(), mid = new THREE.Vector3();
 
 /** Critically damped follow: eased, no overshoot, no shake. */
 function damp(cur: THREE.Vector3, target: THREE.Vector3, vel: THREE.Vector3, time: number, dt: number) {
@@ -28,6 +30,7 @@ export class CameraRig {
   calm = false;
   inset: Inset = { x: 0, y: 0 };
   private side = 1;
+  private swing = 0;
   private age = 0;
   private time = 0;
   private pos = new THREE.Vector3(0.6, 1.25, 5.6);
@@ -47,15 +50,22 @@ export class CameraRig {
     this.age = 0;
     if (this.last) this.chooseSide(this.last);
   }
-  /** Prefer the flank with open water and the low sun behind the cat. */
+  /** Picks the flank and angle with open water, the low sun behind the cat and no stone in the way. */
   private chooseSide(s: Subject) {
-    const score = (k: number) => { const a = s.yaw + (k * Math.PI) / 2, x = s.cat.x + Math.sin(a) * 1.1, z = s.cat.z + Math.cos(a) * 1.1; return Math.cos(a) * 0.9 - Math.max(0, shore(x, z) + 0.3) * 2 - Math.max(0, Math.abs(x) - 1.9); };
-    this.side = score(1) >= score(-1) ? 1 : -1;
+    let best = -Infinity;
+    const f = s.focus ?? s.cat, mx = (s.cat.x + f.x) / 2, mz = (s.cat.z + f.z) / 2, swings = SWING.includes(this.shot) ? [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9] : [0];
+    for (const side of [1, -1]) for (const swing of swings) {
+      const a = s.yaw + swing + (side * Math.PI) / 2, x = mx + Math.sin(a) * 1.3, z = mz + Math.cos(a) * 1.3;
+      tmp.set(x, Math.max(0.34, s.standing(x, z) + 0.14), z);
+      const hidden = this.blocked(tmp, mid.copy(s.cat).setY(s.cat.y + 0.1), s) + (s.focus ? this.blocked(tmp, mid.copy(s.focus).setY(0.02), s) : 0);
+      const score = Math.cos(a) * 0.8 - Math.max(0, shore(x, z) + 0.3) * 2 - Math.max(0, Math.abs(x) - 1.9) - Math.min(1.5, hidden) * 3 - (tmp.y - 0.34) * 1.5 - Math.abs(swing) * 0.25 + (side === this.side ? 0.12 : 0);
+      if (score > best) { best = score; this.side = side; this.swing = swing; }
+    }
   }
 
   private frame(s: Subject) {
-    const { side } = this, t = this.age;
-    fwd.set(Math.sin(s.yaw), 0, Math.cos(s.yaw));
+    const { side } = this, t = this.age, a = s.yaw + (SWING.includes(this.shot) ? this.swing : 0);
+    fwd.set(Math.sin(a), 0, Math.cos(a));
     right.set(fwd.z, 0, -fwd.x).multiplyScalar(side);
     const f = s.focus ?? tmp.copy(s.cat).addScaledVector(fwd, 0.6);
     switch (this.shot) {
@@ -132,6 +142,18 @@ export class CameraRig {
     if (p.y < h) p.y = h;
   }
 
+  /** How far `from` must rise so that no stone stands between it and `to`. */
+  private blocked(from: THREE.Vector3, to: THREE.Vector3, s: Subject) {
+    let rise = 0;
+    for (let i = 1; i < 12; i++) {
+      const t = i / 12, x = from.x + (to.x - from.x) * t, z = from.z + (to.z - from.z) * t;
+      if (Math.hypot(x - s.cat.x, z - s.cat.z) < 0.3) continue;
+      const over = s.standing(x, z) + 0.06 - (from.y + (to.y - from.y) * t);
+      if (over > 0) rise = Math.max(rise, over / (1 - t));
+    }
+    return rise;
+  }
+
   update(dt: number, s: Subject, aspect: number, snap = false) {
     if (!this.last) { this.last = s; this.chooseSide(s); }
     this.last = s;
@@ -139,6 +161,7 @@ export class CameraRig {
     this.time += dt;
     this.frame(s);
     this.clearance(want, s);
+    if (!WIDE.includes(this.shot)) want.y += Math.min(this.shot === 'follow' ? 0.35 : 0.7, Math.max(this.blocked(want, tmp.copy(s.cat).setY(s.cat.y + 0.12), s), s.focus ? this.blocked(want, s.focus, s) * 0.7 : 0));
     const time = SMOOTH[this.shot] * (this.calm ? 1.8 : 1);
     if (snap) { this.pos.copy(want); this.look.copy(aim); this.vp.set(0, 0, 0); this.vl.set(0, 0, 0); }
     else { damp(this.pos, want, this.vp, time, dt); damp(this.look, aim, this.vl, time * 0.8, dt); }

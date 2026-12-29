@@ -1,6 +1,8 @@
+import { en } from '../../src/i18n/en';
+import { ms } from '../../src/i18n/ms';
 import { describe, expect, it } from 'vitest';
 import { seeded } from '../../src/utils/random';
-import { describeSizes, formGroups, genderCounts, groupCount, groupSizes, isComplete, moveMember, pairsOf, repeatedPairs } from '../../src/systems/groups/groups';
+import { formGroups, genderCounts, groupCount, groupSizes, isComplete, moveMember, pairsOf, repeatedPairs } from '../../src/systems/groups/groups';
 import type { Gender, Participant } from '../../src/types';
 
 const make = (m: number, f: number, u = 0): Participant[] => [...Array(m).fill('male'), ...Array(f).fill('female'), ...Array(u).fill('unspecified')].map((gender: Gender, i) => ({ id: `p${i}`, name: `P${i}`, gender }));
@@ -14,7 +16,7 @@ describe('group maths', () => {
     expect(groupCount(10, { by: 'size', value: 0 })).toBe(10);
     expect(groupCount(3, { by: 'size', value: 50 })).toBe(1);
   });
-  it('spreads the remainder', () => { expect(groupSizes(10, 3)).toEqual([4, 3, 3]); expect(describeSizes(10, { by: 'count', value: 3 })).toBe('10 people in 3 groups of 4 or 3'); });
+  it('spreads the remainder', () => { expect(groupSizes(10, 3)).toEqual([4, 3, 3]); expect(en.setup.sizes(10, 3, [4, 3])).toBe('10 people in 3 groups of 4 or 3'); expect(ms.setup.sizes(10, 3, [4, 3])).toContain('3 kumpulan'); });
 });
 
 describe('formGroups', () => {

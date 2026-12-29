@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { injectSun } from '../environment/sunFx';
 
 /**
  * Real-time shell fur. One instanced draw stacks N copies of the skin, each pushed further along
@@ -79,6 +80,7 @@ export function makeSkinMaterial(map: THREE.Texture, u: FurUniforms) {
   const m = new THREE.MeshPhysicalMaterial({ map, roughness: 0.82, metalness: 0, specularIntensity: 0.45 });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
+    injectSun(s);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uBreath;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${BREATH}`);
@@ -98,6 +100,7 @@ export function makeFurMaterial(map: THREE.Texture, u: FurUniforms) {
   m.alphaToCoverage = true;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
+    injectSun(s);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 _fur;
@@ -126,12 +129,13 @@ export function makeFurMaterial(map: THREE.Texture, u: FurUniforms) {
         if (cover < 0.08) discard;
         diffuseColor.a = cover;
         float up = mix(uRoot, 1.10, pow(vShell, 0.8));
-        diffuseColor.rgb *= up * mix(1.0 - uTint, 1.0 + uTint, hairTex.g) * (1.0 - 0.42 * uWet);`)
+        diffuseColor.rgb *= up * mix(1.0 - uTint, 1.0 + uTint, hairTex.g) * (1.0 - 0.42 * uWet * (1.0 - 0.6 * dot(diffuseColor.rgb, vec3(0.33))));`)
       .replace('#include <opaque_fragment>', `
         // Light that grazes and leaks through the hair tips against the low sun.
         float graze = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 2.6);
         vec3 sunV = normalize((viewMatrix * vec4(uSun, 0.0)).xyz);
         float behind = saturate(0.35 + 0.65 * dot(normalize(vViewPosition), -sunV));
+        outgoingLight += diffuseColor.rgb * vec3(0.15, 0.145, 0.12) * vShell; // light bounced back by the creek
         outgoingLight += (diffuseColor.rgb * 0.85 + 0.035) * uRim * graze * behind * vShell * (1.0 - 0.7 * uWet);
         #include <opaque_fragment>`);
   };

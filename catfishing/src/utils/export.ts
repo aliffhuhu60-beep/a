@@ -1,6 +1,7 @@
 import type { Participant } from '../types';
 import type { Group } from '../systems/groups/groups';
 import type { Pick } from '../systems/selection/selection';
+import { groupLabel, type Text } from '../i18n';
 import { displayNames } from './names';
 
 /** Quotes a CSV cell and defuses leading characters a spreadsheet would run as a formula. */
@@ -10,23 +11,22 @@ export const csvCell = (v: string | number) => {
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 const csv = (rows: (string | number)[][]) => `\uFEFF${rows.map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n`;
-const label = { male: 'Male', female: 'Female', unspecified: 'Unspecified' } as const;
 
-export function picksText(picks: readonly Pick[], people: readonly Participant[]) {
+export function picksText(picks: readonly Pick[], people: readonly Participant[], t: Text) {
   const names = displayNames(people);
-  return ['Catfishing: catch record', ...picks.map((p) => `${p.order}. ${names.get(p.participantId) ?? 'Removed'}`)].join('\n');
+  return [t.file.picks, ...picks.map((p) => `${p.order}. ${names.get(p.participantId) ?? t.file.removed}`)].join('\n');
 }
-export function picksCsv(picks: readonly Pick[], people: readonly Participant[]) {
+export function picksCsv(picks: readonly Pick[], people: readonly Participant[], t: Text) {
   const names = displayNames(people), by = new Map(people.map((p) => [p.id, p]));
-  return csv([['Order', 'Name', 'Gender'], ...picks.map((p) => [p.order, names.get(p.participantId) ?? 'Removed', label[by.get(p.participantId)?.gender ?? 'unspecified']])]);
+  return csv([[t.file.order, t.file.name, t.file.gender], ...picks.map((p) => [p.order, names.get(p.participantId) ?? t.file.removed, t.gender[by.get(p.participantId)?.gender ?? 'unspecified']])]);
 }
-export function groupsText(groups: readonly Group[], people: readonly Participant[]) {
+export function groupsText(groups: readonly Group[], people: readonly Participant[], t: Text) {
   const names = displayNames(people);
-  return ['Catfishing: groups', ...groups.map((g) => `\n${g.name} (${g.memberIds.length})\n${g.memberIds.map((id) => `- ${names.get(id)}`).join('\n')}`)].join('\n');
+  return [t.file.groups, ...groups.map((g) => `\n${groupLabel(g.name, t)} (${g.memberIds.length})\n${g.memberIds.map((id) => `- ${names.get(id)}`).join('\n')}`)].join('\n');
 }
-export function groupsCsv(groups: readonly Group[], people: readonly Participant[]) {
+export function groupsCsv(groups: readonly Group[], people: readonly Participant[], t: Text) {
   const names = displayNames(people), by = new Map(people.map((p) => [p.id, p]));
-  return csv([['Group', 'Name', 'Gender'], ...groups.flatMap((g) => g.memberIds.map((id) => [g.name, names.get(id) ?? '', label[by.get(id)?.gender ?? 'unspecified']]))]);
+  return csv([[t.file.group, t.file.name, t.file.gender], ...groups.flatMap((g) => g.memberIds.map((id) => [groupLabel(g.name, t), names.get(id) ?? '', t.gender[by.get(id)?.gender ?? 'unspecified']]))]);
 }
 
 export async function copyText(text: string): Promise<boolean> {

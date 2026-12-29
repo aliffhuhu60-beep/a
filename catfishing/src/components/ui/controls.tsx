@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useGame } from '../../store/game';
 import { useSettings } from '../../store/settings';
+import { LANGUAGES, useT } from '../../i18n';
 import { Icon } from './Icon';
 
 export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
@@ -16,11 +17,14 @@ export function Switch({ checked, onChange, title, children, disabled }: { check
   );
 }
 export function MuteButton() {
-  const muted = useSettings((s) => s.muted), set = useSettings((s) => s.set);
-  return <button className="btn icon" onClick={() => set({ muted: !muted })} aria-pressed={muted} aria-label={muted ? 'Turn sound on' : 'Mute all sound'} title={muted ? 'Turn sound on' : 'Mute all sound'}><Icon name={muted ? 'mute' : 'sound'} /></button>;
+  const t = useT(), muted = useSettings((s) => s.muted), set = useSettings((s) => s.set);
+  return <button className="btn icon" onClick={() => set({ muted: !muted })} aria-pressed={muted} aria-label={muted ? t.common.unmute : t.common.mute} title={muted ? t.common.unmute : t.common.mute}><Icon name={muted ? 'mute' : 'sound'} /></button>;
 }
 export function SettingsButton() {
-  const open = useGame((s) => s.open);
-  return <button className="btn icon" onClick={() => open('settings')} aria-label="Settings" title="Settings"><Icon name="sliders" /></button>;
+  const t = useT(), open = useGame((s) => s.open);
+  return <button className="btn icon" onClick={() => open('settings')} aria-label={t.common.settings} title={t.common.settings}><Icon name="sliders" /></button>;
 }
-export const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+export function LanguageSwitch() {
+  const t = useT(), language = useSettings((s) => s.language), set = useSettings((s) => s.set);
+  return <Segmented label={t.language} value={language} options={LANGUAGES} onChange={(l) => set({ language: l })} />;
+}

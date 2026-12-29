@@ -11,35 +11,39 @@ import { Hud } from './components/ui/screens/Hud';
 import { MainMenu } from './components/ui/screens/MainMenu';
 import { PlayerSetup } from './components/ui/screens/PlayerSetup';
 import { FinalResults, GroupResults } from './components/ui/screens/Results';
+import { useT } from './i18n';
 import { useGame } from './store/game';
 import { useSettings } from './store/settings';
 import { audio } from './systems/audio/audio';
 import { CAT_IDS } from './components/characters/catalog';
 import { Progress } from './utils/loader';
 
-type Boot = { state: 'loading'; ratio: number; label: string } | { state: 'ready' } | { state: 'error'; title: string; text: string };
+type Boot = { state: 'loading'; ratio: number; label: string } | { state: 'ready' } | { state: 'error'; why: 'noWebgl' | 'failed' | 'lost' };
 const hasWebGL = () => { try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; } };
 
 export class Guard extends Component<{ children: ReactNode }, { broken: boolean }> {
   state = { broken: false };
   static getDerivedStateFromError() { return { broken: true }; }
   componentDidCatch(e: unknown) { console.error(e); }
-  render() { return this.state.broken ? <Problem title="Something went wrong" text="Your names are kept in this tab. Reloading usually fixes it." onRetry={() => location.reload()} action="Reload" /> : this.props.children; }
+  render() { return this.state.broken ? <Problem why="broken" onRetry={() => location.reload()} /> : this.props.children; }
 }
-function Problem({ title, text, onRetry, action }: { title: string; text: string; onRetry?: () => void; action?: string }) {
-  return <div className="loading"><section className="error-box stack" role="alert"><h2>{title}</h2><p className="soft">{text}</p>{onRetry && <button className="btn primary" onClick={onRetry}>{action}</button>}</section></div>;
+function Problem({ why, onRetry }: { why: 'noWebgl' | 'failed' | 'lost' | 'broken'; onRetry?: () => void }) {
+  const t = useT();
+  return <div className="loading"><section className="error-box stack" role="alert"><h2>{t.boot[why]}</h2><p className="soft">{t.boot[`${why}Text`]}</p>{onRetry && <button className="btn primary" onClick={onRetry}>{why === 'broken' ? t.common.reload : t.common.retry}</button>}</section></div>;
 }
 
 export function App() {
   const [boot, setBoot] = useState<Boot>({ state: 'loading', ratio: 0, label: '' }), [world, setWorld] = useState<GameWorld | null>(null), [drawn, setDrawn] = useState(false), [catLoading, setCatLoading] = useState(false), [run, setRun] = useState(0);
+  const t = useT(), language = useSettings((s) => s.language);
+  useEffect(() => { document.documentElement.lang = language; document.title = t.title; }, [language, t]);
   const tags = useRef<HTMLDivElement>(null);
   const screen = useGame((s) => s.screen), overlay = useGame((s) => s.overlay), cat = useGame((s) => s.cat), calm = useSettings((s) => s.reducedMotion);
 
   useEffect(() => {
     let dead = false, made: GameWorld | null = null;
-    if (!hasWebGL()) { setBoot({ state: 'error', title: 'This browser cannot show the creek', text: 'Catfishing needs WebGL 2. Try a current version of Chrome, Edge, Firefox or Safari, and check that hardware acceleration is turned on.' }); return; }
+    if (!hasWebGL()) { setBoot({ state: 'error', why: 'noWebgl' }); return; }
     setDrawn(false);
-    setBoot({ state: 'loading', ratio: 0, label: 'the creek' });
+    setBoot({ state: 'loading', ratio: 0, label: 'creek' });
     const p = new Progress((ratio, label) => { if (!dead) setBoot((b) => (b.state === 'loading' ? { state: 'loading', ratio: Math.max(b.ratio, ratio), label } : b)); });
     (async () => {
       try {
@@ -51,15 +55,16 @@ export function App() {
         made = new GameWorld(creek, fish, tags.current!);
         made.onSound = (cue, s, who) => audio.cue(cue, s, who);
         made.setQuality(useSettings.getState().quality);
-        await p.track('your cat', made.loadCat(useGame.getState().cat));
+        await p.track('cat', made.loadCat(useGame.getState().cat));
         if (dead) { made.dispose(); return; }
+        if (new URLSearchParams(location.search).has('test')) Object.assign(window, { __world: made });
         setWorld(made);
         setBoot({ state: 'ready' });
         // The other two cats arrive quietly, so choosing between them is instant.
         for (const id of CAT_IDS) if (!dead) await made.loadCat(id).catch(() => {});
       } catch (e) {
         console.error(e);
-        if (!dead) setBoot({ state: 'error', title: 'The creek could not be loaded', text: `${e instanceof Error ? e.message : 'A file is missing'}. Check your connection and try again.` });
+        if (!dead) setBoot({ state: 'error', why: 'failed' });
       }
     })();
     return () => { dead = true; setWorld(null); setTimeout(() => made?.dispose(), 0); };
@@ -78,7 +83,7 @@ export function App() {
     return () => { for (const t of ['pointerdown', 'keydown', 'click']) removeEventListener(t, go); };
   }, []);
   useEffect(() => audio.setPaused(overlay === 'pause'), [overlay]);
-  const lost = useCallback(() => setBoot({ state: 'error', title: 'The graphics were interrupted', text: 'The browser took the graphics card back. Your names and results are safe. Reload the creek to go on.' }), []);
+  const lost = useCallback(() => setBoot({ state: 'error', why: 'lost' }), []);
   const onFrame = useCallback(() => setDrawn(true), []);
   const ready = boot.state === 'ready' && world;
 
@@ -106,12 +111,12 @@ export function App() {
           {boot.state !== 'error' && !(ready && drawn) && (
             <motion.div className="loading" key="loading" exit={{ opacity: 0 }} transition={{ duration: 0.7 }}>
               <h1>Catfishing</h1>
-              <div className="bar" role="progressbar" aria-label="Loading" aria-valuemin={0} aria-valuemax={100} aria-valuenow={boot.state === 'ready' ? 100 : Math.round(boot.ratio * 100)}><i style={{ width: `${boot.state === 'ready' ? 100 : boot.ratio * 100}%` }} /></div>
-              <p className="soft small" style={{ minHeight: 21 }}>{boot.state === 'loading' && boot.ratio < 1 ? `Loading ${boot.label}` : 'Filling the creek'}</p>
+              <div className="bar" role="progressbar" aria-label={t.boot.loading} aria-valuemin={0} aria-valuemax={100} aria-valuenow={boot.state === 'ready' ? 100 : Math.round(boot.ratio * 100)}><i style={{ width: `${boot.state === 'ready' ? 100 : boot.ratio * 100}%` }} /></div>
+              <p className="soft small" style={{ minHeight: 21 }}>{t.boot.kinds[boot.state === 'loading' && boot.label in t.boot.kinds ? (boot.label as keyof typeof t.boot.kinds) : 'creek']}</p>
             </motion.div>
           )}
         </AnimatePresence>
-        {boot.state === 'error' && <Problem title={boot.title} text={boot.text} action="Try again" onRetry={hasWebGL() ? () => setRun((n) => n + 1) : undefined} />}
+        {boot.state === 'error' && <Problem why={boot.why} onRetry={hasWebGL() ? () => setRun((n) => n + 1) : undefined} />}
       </div>
     </MotionConfig>
   );

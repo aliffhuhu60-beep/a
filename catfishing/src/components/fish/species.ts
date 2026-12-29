@@ -2,7 +2,6 @@ import type { SpeciesId } from '../../types';
 
 export interface Species {
   id: SpeciesId;
-  label: string;
   /** Nose to tail, metres. */
   length: [number, number];
   /** Cruising speed, m/s. */
@@ -27,9 +26,9 @@ export interface Species {
   metalness: number;
 }
 export const SPECIES: Record<SpeciesId, Species> = {
-  koi: { id: 'koi', label: 'Koi', length: [0.29, 0.35], speed: [0.09, 0.15], beat: 7.5, idleBeat: 0.55, sway: 0.075, wave: 5.2, turn: 1.1, burst: 0.1, finAt: 0.1, finFlap: 0.32, depth: [0.25, 0.75], roughness: 0.34, metalness: 0 },
-  goldfish: { id: 'goldfish', label: 'Goldfish', length: [0.17, 0.2], speed: [0.05, 0.09], beat: 17, idleBeat: 1.1, sway: 0.1, wave: 4.2, turn: 1.7, burst: 0.25, finAt: 0.17, finFlap: 0.55, depth: [0.15, 0.55], roughness: 0.36, metalness: 0.05 },
-  silver: { id: 'silver', label: 'Silver freshwater fish', length: [0.18, 0.23], speed: [0.14, 0.24], beat: 11, idleBeat: 0.9, sway: 0.055, wave: 5.8, turn: 2.6, burst: 0.85, finAt: 0.065, finFlap: 0.3, depth: [0.35, 0.95], roughness: 0.22, metalness: 0.35 },
-  shubunkin: { id: 'shubunkin', label: 'Shubunkin', length: [0.2, 0.26], speed: [0.1, 0.18], beat: 11, idleBeat: 0.8, sway: 0.085, wave: 5.0, turn: 1.9, burst: 0.45, finAt: 0.065, finFlap: 0.42, depth: [0.2, 0.7], roughness: 0.32, metalness: 0.05 },
+  koi: { id: 'koi', length: [0.29, 0.35], speed: [0.09, 0.15], beat: 7.5, idleBeat: 0.55, sway: 0.075, wave: 5.2, turn: 1.1, burst: 0.1, finAt: 0.1, finFlap: 0.32, depth: [0.25, 0.75], roughness: 0.34, metalness: 0 },
+  goldfish: { id: 'goldfish', length: [0.17, 0.2], speed: [0.05, 0.09], beat: 17, idleBeat: 1.1, sway: 0.1, wave: 4.2, turn: 1.7, burst: 0.25, finAt: 0.17, finFlap: 0.55, depth: [0.15, 0.55], roughness: 0.36, metalness: 0.05 },
+  silver: { id: 'silver', length: [0.18, 0.23], speed: [0.14, 0.24], beat: 11, idleBeat: 0.9, sway: 0.055, wave: 5.8, turn: 2.6, burst: 0.85, finAt: 0.065, finFlap: 0.3, depth: [0.35, 0.95], roughness: 0.22, metalness: 0.35 },
+  shubunkin: { id: 'shubunkin', length: [0.2, 0.26], speed: [0.1, 0.18], beat: 11, idleBeat: 0.8, sway: 0.085, wave: 5.0, turn: 1.9, burst: 0.45, finAt: 0.065, finFlap: 0.42, depth: [0.2, 0.7], roughness: 0.32, metalness: 0.05 },
 };
 export const SPECIES_IDS = Object.keys(SPECIES) as SpeciesId[];

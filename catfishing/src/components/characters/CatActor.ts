@@ -39,12 +39,14 @@ export function loadCat(id: CatId): Promise<CatAssets> {
   return p;
 }
 
+const NECK = ['neck1', 'neck2', 'head'] as const;
 const LOOPING = new Set<ClipName>(['idle', 'sit', 'walk', 'run', 'stalk', 'crouch', 'hold', 'swim', 'play']);
 /** Ground speed (m/s) at which each gait's paws do not slide. */
 export const GAIT_SPEED: Partial<Record<ClipName, number>> = { walk: 0.454, run: 2.273, stalk: 0.182, swim: 0.42 };
 
 const q = new THREE.Quaternion(), qp = new THREE.Quaternion(), qr = new THREE.Quaternion();
 const v = new THREE.Vector3(), v2 = new THREE.Vector3(), e = new THREE.Euler();
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const m4 = new THREE.Matrix4();
 
 /** A living cat: skeleton, clip blending, fur, gaze and small secondary motion. Knows nothing about names or picks. */
@@ -63,6 +65,8 @@ export class CatActor {
   private fur: THREE.InstancedBufferGeometry;
   private yaw = 0;
   private pitch = 0;
+  /** Neck and head as the clip left them. The mixer skips bones whose clip value did not change, so the gaze must be undone by hand. */
+  private rest = new Map<THREE.Bone, THREE.Quaternion>();
   private time = Math.random() * 10;
   private disposables: { dispose(): void }[] = [];
 
@@ -167,7 +171,9 @@ export class CatActor {
   }
 
   update(dt: number) {
+    for (const [b, r] of this.rest) b.quaternion.copy(r);
     this.mixer.update(dt);
+    for (const n of NECK) { const b = this.bones[n]; let r = this.rest.get(b); if (!r) this.rest.set(b, (r = new THREE.Quaternion())); r.copy(b.quaternion); }
     this.time += dt;
     this.look(dt);
     this.uniforms.uTime.value = this.time;
@@ -188,9 +194,9 @@ export class CatActor {
       this.root.getWorldQuaternion(qr).invert();
       head.getWorldQuaternion(q).premultiply(qr);
       e.setFromQuaternion(q, 'YXZ');
-      ty = THREE.MathUtils.clamp(Math.atan2(v.x, v.z) - e.y, -1.25, 1.25) * this.gazeStrength;
+      ty = THREE.MathUtils.clamp(wrap(Math.atan2(v.x, v.z) - e.y), -1.25, 1.25) * this.gazeStrength;
       tp = THREE.MathUtils.clamp(-Math.atan2(v.y, flat) - e.x, -0.75, 0.75) * this.gazeStrength;
-      if (v.z < -0.1 && flat > 0.1) ty *= 0.4;
+      if (v.z < 0) { const side = THREE.MathUtils.clamp(1 + v.z / Math.max(flat, 0.05), 0, 1); ty *= side; tp *= side; }
     }
     const k = 1 - Math.exp(-dt * 5.5);
     this.yaw += (ty - this.yaw) * k;

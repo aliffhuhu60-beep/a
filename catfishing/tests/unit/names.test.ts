@@ -1,3 +1,5 @@
+import { en } from '../../src/i18n/en';
+import { ms } from '../../src/i18n/ms';
 import { describe, expect, it } from 'vitest';
 import { csvCell, groupsCsv, groupsText, picksCsv, picksText } from '../../src/utils/export';
 import { displayNames, parseNames } from '../../src/utils/names';
@@ -20,10 +22,10 @@ describe('display and export', () => {
   it('escapes CSV and formulas', () => { expect(csvCell('=1+1, "x"')).toBe('"\'=1+1, ""x"""'); expect(csvCell('Ben')).toBe('Ben'); });
   it('writes picks and groups', () => {
     const picks = [{ order: 1, participantId: 'b' }];
-    expect(picksText(picks, P)).toContain('1. aina (2)');
-    expect(picksCsv(picks, P)).toContain('1,aina (2),Unspecified');
+    expect(picksText(picks, P, en)).toContain('1. aina (2)');
+    expect(picksCsv(picks, P, en)).toContain('1,aina (2),Unspecified');
     const g = [{ id: 'g', name: 'Group 1', memberIds: ['a', 'c'] }];
-    expect(groupsText(g, P)).toContain('Group 1 (2)\n- Aina (1)');
-    expect(groupsCsv(g, P).split('\r\n')).toHaveLength(4);
+    expect(groupsText(g, P, en)).toContain('Group 1 (2)\n- Aina (1)');
+    expect(groupsCsv(g, P, en).split('\r\n')).toHaveLength(4);
   });
 });
