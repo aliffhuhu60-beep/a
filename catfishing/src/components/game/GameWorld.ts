@@ -145,7 +145,7 @@ export class GameWorld {
     void this.useCat(s.cat);
     this.rig.calm = set.reducedMotion;
     const wide = width / height > 1.05;
-    this.rig.inset = s.screen === 'game' && s.phase === 'reveal' ? (wide ? { x: 0.42, y: 0 } : { x: 0, y: 0.4 }) : s.screen === 'cats' ? (wide ? { x: -0.5, y: 0 } : { x: 0, y: 0.52 }) : s.screen === 'menu' ? (wide ? { x: -0.12, y: 0 } : { x: 0, y: 0 }) : { x: 0, y: 0 };
+    this.rig.inset = s.screen === 'game' && s.phase === 'reveal' ? (wide ? { x: 0.42, y: 0 } : { x: 0, y: 0.4 }) : s.screen === 'cats' ? (wide ? { x: 0.5, y: 0 } : { x: 0, y: 0.52 }) : s.screen === 'menu' ? (wide ? { x: -0.12, y: 0 } : { x: 0, y: 0 }) : { x: 0, y: 0 };
     this.stageClock -= dt;
     if (this.stageClock < 0) { this.stageClock = 0.25; this.syncStage(s); }
 

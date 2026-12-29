@@ -1,13 +1,14 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { useGame } from '../../store/game';
 import { useSettings } from '../../store/settings';
 import { LANGUAGES, useT } from '../../i18n';
 import { Icon } from './Icon';
 
 export function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
+  const name = useId();
   return (
     <div className="seg" role="radiogroup" aria-label={label}>
-      {options.map(([v, text]) => <label key={v}><input type="radio" name={label} value={v} checked={v === value} onChange={() => onChange(v)} />{text}</label>)}
+      {options.map(([v, text]) => <label key={v}><input type="radio" name={name} value={v} checked={v === value} onChange={() => onChange(v)} />{text}</label>)}
     </div>
   );
 }

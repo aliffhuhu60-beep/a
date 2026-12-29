@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGame } from '../../store/game';
 import { useSettings, type Channel } from '../../store/settings';
 import { audio } from '../../systems/audio/audio';
@@ -81,6 +81,12 @@ function Pause({ onClose }: { onClose: () => void }) {
 }
 export function Overlays() {
   const { overlay, open, screen } = useGame();
+  useEffect(() => {
+    if (screen !== 'game') return;
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { e.preventDefault(); open('pause'); } };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [open, screen]);
   // Settings and help opened from a paused game lead back to the pause menu.
   const back = () => open(screen === 'game' && overlay !== 'pause' ? 'pause' : null);
   if (overlay === 'settings') return <Settings onClose={back} />;

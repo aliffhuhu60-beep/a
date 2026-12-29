@@ -26,7 +26,7 @@ export const ms: Text = {
     next: 'Pilih kucing', need: (n) => `Tambah sekurang-kurangnya ${n === 1 ? 'seorang' : 'dua orang'} untuk meneruskan.`,
   },
   cats: {
-    title: 'Siapa yang akan memancing?', choose: 'Pilih kucing', back: 'Kembali ke peserta', go: (cat) => `Pergi memancing dengan ${cat}`, wait: (cat) => `${cat} sedang datang`,
+    title: 'Siapa yang akan menangkap ikan?', choose: 'Pilih kucing', back: 'Kembali ke peserta', go: (cat) => `Mula bersama ${cat}`, wait: (cat) => `${cat} sedang datang`,
     oyen: { title: 'Pemburu yang Ingin Tahu', text: 'Mengejar setiap riak air, menyengetkan kepala pada semuanya, lalu melompat sebelum sempat habis berfikir.', traits: ['Terkaman pantas', 'Kadang-kadang cuai', 'Mudah teruja'] },
     hitam: { title: 'Pengintai yang Senyap', text: 'Menunggu lebih lama daripada yang anda sangka. Kemudian semuanya sudah selesai.', traits: ['Sabar memerhati', 'Pukulan cakar tepat', 'Jarang basah'] },
     puteh: { title: 'Peneroka yang Suka Bermain', text: 'Datang untuk bermain air. Kalau ada ikan sekali, lagi bagus.', traits: ['Suka main air', 'Lompatan mengejut', 'Goncangan bulu besar'] },

@@ -61,11 +61,6 @@ function Reveal({ session }: { session: Session }) {
 
 export function Hud() {
   const t = useT(), { session, open, phase, error, retry, quit, finish } = useGame(), caption = useCaption(), [ending, setEnding] = useState(false);
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { e.preventDefault(); open('pause'); } };
-    addEventListener('keydown', key);
-    return () => removeEventListener('keydown', key);
-  }, [open]);
   if (!session) return null;
   return (
     <main>
