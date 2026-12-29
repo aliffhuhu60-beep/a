@@ -22,6 +22,10 @@ npm run preview    # serves dist/ at http://localhost:4180
 
 `dist/` is a static site with relative paths, so any static host or subfolder works. It must be served over HTTP; opening `index.html` from disk does not work. There are no environment variables, no server and no accounts.
 
+## Published copy
+
+The game is at https://catfishing-creek-adventure.netlify.app. It was uploaded by hand, so a push does not update it. To make that automatic, link the Netlify project to this repository with `catfishing` as the base directory; `netlify.toml` holds the rest. Netlify's free plan adds a "Powered by Netlify" badge; the layout keeps its buttons clear of it.
+
 ## How it plays
 
 - **Pick one by one.** Each catch chooses exactly one person. "Nobody is picked twice" removes a person from the creek once picked.
