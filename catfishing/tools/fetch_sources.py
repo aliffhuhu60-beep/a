@@ -10,12 +10,13 @@ import concurrent.futures as cf, gzip, json, os, sys, urllib.request
 
 WORK = sys.argv[1]
 UA = {"User-Agent": "Mozilla/5.0"}
-MODELS = ["rock_moss_set_01", "rock_moss_set_02", "boulder_01", "fern_02", "nettle_plant",
+MODELS = ["rock_moss_set_01", "rock_moss_set_02", "fern_02", "nettle_plant",
           "shrub_sorrel_01", "weed_plant_02", "periwinkle_plant", "grass_medium_01", "root_cluster_01",
           "tree_stump_01", "dead_tree_trunk", "jacaranda_tree", "shrub_01", "moss_01"]
 TEXTURES = ["ganges_river_pebbles", "forrest_ground_01", "brown_mud_leaves_01", "mossy_rock",
             "bark_brown_02", "leaves_forest_ground"]
 HDRI = "river_walk_1"
+PLANTS = ["fern_02", "nettle_plant", "shrub_sorrel_01", "weed_plant_02", "periwinkle_plant", "grass_medium_01", "jacaranda_tree"]
 SKETCHFAB = {  # via Objaverse
     "cat": "7a078f6d97c748e3b19a042d71e2f012",       # Cat named Maggie - ChamberSu1996
     "comet": "5adcbf784df540a0b46dae8950bd3ec6",     # Comet goldfish - somitsu
@@ -58,6 +59,12 @@ def plan_texture(slug):
     return out
 
 
+def plan_alpha(slug):
+    f = files(slug)
+    k = next(k for k in ("Alpha", "opacity", "leaves_alpha") if k in f)
+    return [(f[k]["1k"]["png"]["url"], f"{WORK}/ph/{slug}/alpha.png")]
+
+
 def plan_hdri(slug):
     f = files(slug)
     return [(f["hdri"]["1k"]["hdr"]["url"], f"{WORK}/ph/{slug}_1k.hdr"),
@@ -65,7 +72,7 @@ def plan_hdri(slug):
 
 
 with cf.ThreadPoolExecutor(8) as ex:
-    for r in ex.map(lambda t: t[0](t[1]), [(plan_model, m) for m in MODELS] + [(plan_texture, t) for t in TEXTURES] + [(plan_hdri, HDRI)]):
+    for r in ex.map(lambda t: t[0](t[1]), [(plan_model, m) for m in MODELS] + [(plan_texture, t) for t in TEXTURES] + [(plan_hdri, HDRI)] + [(plan_alpha, p) for p in PLANTS]):
         jobs += r
 paths_file = f"{WORK}/object-paths.json.gz"
 save("https://huggingface.co/datasets/allenai/objaverse/resolve/main/object-paths.json.gz", paths_file)
