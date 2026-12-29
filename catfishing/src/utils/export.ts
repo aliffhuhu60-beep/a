@@ -41,7 +41,19 @@ export async function copyText(text: string): Promise<boolean> {
   t.remove();
   return ok;
 }
-export function download(name: string, text: string, type = 'text/csv') {
+type Host = { use(name: string): Promise<{ save(f: { filename: string; data: Blob }): Promise<unknown> } | null> };
+/** Offers a file to the person. Resolves to false if it was declined or is not possible here. */
+export async function download(name: string, text: string, type = 'text/csv') {
+  // Inside a claude.ai page ordinary downloads are blocked; the page has its own way to save a file.
+  const host = (window as { claude?: Host }).claude;
+  if (host?.use) {
+    try {
+      const saver = await host.use('downloads');
+      if (!saver) return false;
+      await saver.save({ filename: name, data: new Blob([text], { type }) });
+      return true;
+    } catch { return false; }
+  }
   const url = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` })), a = document.createElement('a');
   a.href = url;
   a.download = name;
@@ -49,4 +61,5 @@ export function download(name: string, text: string, type = 'text/csv') {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return true;
 }

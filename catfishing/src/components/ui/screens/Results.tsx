@@ -21,7 +21,7 @@ function Share({ session, say }: { session: Session; say: (m: string) => void })
   return (
     <>
       <button className="btn" onClick={async () => say((await copyText(groups ? groupsText(session.groups, session.people, t) : picksText(session.picks, session.people, t))) ? t.results.copied : t.results.copyFailed)}><Icon name="copy" />{t.results.copy}</button>
-      <button className="btn" onClick={() => { download(`catfishing-${groups ? t.file.groupsFile : t.file.picksFile}-${stamp()}.csv`, groups ? groupsCsv(session.groups, session.people, t) : picksCsv(session.picks, session.people, t)); say(t.results.saved); }}><Icon name="download" />{t.results.export}</button>
+      <button className="btn" onClick={async () => { const ok = await download(`catfishing-${groups ? t.file.groupsFile : t.file.picksFile}-${stamp()}.csv`, groups ? groupsCsv(session.groups, session.people, t) : picksCsv(session.picks, session.people, t)); say(ok ? t.results.saved : t.results.notSaved); }}><Icon name="download" />{t.results.export}</button>
     </>
   );
 }
