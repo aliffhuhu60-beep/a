@@ -51,7 +51,7 @@ function terrain(a: CreekAssets) {
           vec3 C = mix(texture2D(tC, g1 * 0.8).rgb, texture2D(tC, g2 * 1.2).rgb, alt);
           // Height-aware blend: stones poke through mud, moss creeps in patches.
           vec3 w = vMix * (0.35 + vec3(dot(A, vec3(0.5)), dot(B, vec3(0.6)), dot(C, vec3(0.7))));
-          w = pow(w, vec3(2.2)); w /= w.x + w.y + w.z + 1e-4;
+          w = pow(max(w, vec3(0.0)), vec3(2.2)); w /= w.x + w.y + w.z + 1e-4;
           float grit = dot(C, vec3(0.45));
           vec3 moss = mix(vec3(0.030, 0.048, 0.010), vec3(0.115, 0.135, 0.030), smoothstep(0.10, 0.42, grit)) * (0.7 + 0.6 * alt);
           C = mix(C * vec3(0.50, 0.46, 0.34), moss, smoothstep(0.34, 0.54, blotch) * 0.92);
@@ -59,7 +59,7 @@ function terrain(a: CreekAssets) {
           diffuseColor.rgb = A * w.x + B * w.y + C * w.z;
           float steep = smoothstep(0.42, 0.68, 1.0 - abs(normalize(vFace).y) + (blotch - 0.5) * 0.35);
           vec2 fz = vec2(vGround.x, vHigh) * 0.55, fx2 = vec2(vGround.y, vHigh) * 0.55; float sideways = step(abs(vFace.z), abs(vFace.x)); vec2 fc = mix(fz, fx2, sideways);
-          vec3 cliff = texture2D(tD, fc).rgb * vec3(0.60, 0.56, 0.44) * mix(1.0, 0.6, smoothstep(0.5, 0.35, blotch));
+          vec3 cliff = texture2D(tD, fc).rgb * vec3(0.60, 0.56, 0.44) * mix(1.0, 0.6, (1.0 - smoothstep(0.35, 0.5, blotch)));
           diffuseColor.rgb = mix(diffuseColor.rgb, cliff, steep);`)
         .replace('#include <normal_fragment_maps>', `
           vec3 nt = (mix(texture2D(nA, g1).xyz, texture2D(nA, g2).xyz, alt) * w.x + mix(texture2D(nB, g1 * 1.1).xyz, texture2D(nB, g2).xyz, alt) * w.y + mix(texture2D(nC, g1 * 0.8).xyz, texture2D(nC, g2 * 1.2).xyz, alt) * w.z) * 2.0 - 1.0;
@@ -422,13 +422,13 @@ function waterfall() {
         float b = texture2D(uNoise, vec2(vUv.x * 4.3 + 0.3, vUv.y * 0.34 - t * 0.72)).r;
         float c = texture2D(uNoise, vec2(vUv.x * 9.0 + 0.7, vUv.y * 0.6 - t * 1.1)).r;
         float streak = a * 0.45 + b * 0.35 + c * 0.25;
-        float edge = smoothstep(0.0, 0.16, vUv.x + (a - 0.5) * 0.22) * smoothstep(1.0, 0.84, vUv.x - (b - 0.5) * 0.22);
+        float edge = smoothstep(0.0, 0.16, vUv.x + (a - 0.5) * 0.22) * (1.0 - smoothstep(0.84, 1.0, vUv.x - (b - 0.5) * 0.22));
         float white = smoothstep(0.46, 0.72, streak + fall * 0.10 + smoothstep(1.7, 2.2, vUv.y) * 0.14);
         float body = mix(0.34, 0.30, fall);
         vec3 col = mix(vec3(0.20, 0.30, 0.25), vec3(1.0, 0.95, 0.84) * 1.25, white * mix(0.4, 1.0, fall));
         float spec = pow(clamp(abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), 2.0);
         col += vec3(1.0, 0.8, 0.5) * 0.14 * spec * b;
-        gl_FragColor = vec4(col, edge * max(body * (0.6 + a), white * 0.86) * smoothstep(2.22, 2.02, vUv.y + (c - 0.5) * 0.3));
+        gl_FragColor = vec4(col, edge * max(body * (0.6 + a), white * 0.86) * (1.0 - smoothstep(2.02, 2.22, vUv.y + (c - 0.5) * 0.3)));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

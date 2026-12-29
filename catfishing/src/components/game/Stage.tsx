@@ -6,9 +6,12 @@ import * as THREE from 'three';
 import { useSettings } from '../../store/settings';
 import type { Quality } from '../../types';
 import type { GameWorld } from './GameWorld';
+import { guardBloom, guardMaterials } from './safeColor';
+
+guardMaterials();
 
 /** `?test=film`: time only moves when a test asks for it, so slow software rendering can show any moment. */
-interface Film { __film?: { pending: number; run: (seconds: number, draw?: boolean) => void } }
+interface Film { __film?: { pending: number; gl: THREE.WebGLRenderer; run: (seconds: number, draw?: boolean) => void } }
 
 const DPR: Record<Quality, number> = { low: 1, medium: 1.35, high: 1.75 };
 
@@ -37,14 +40,14 @@ function View({ world, quality, onFrame, locked, warp }: { world: GameWorld; qua
   useLayoutEffect(() => world.setQuality(quality), [quality, world]);
   useEffect(() => {
     if (!locked || new URLSearchParams(location.search).get('test') !== 'film') return;
-    const film = { pending: 0, run: (seconds: number, draw = true) => {
+    const film = { pending: 0, gl, run: (seconds: number, draw = true) => {
       if (draw) { film.pending = seconds; advance(performance.now() / 1000); }
       else for (let i = 0; i < Math.round(seconds * 30); i++) world.update(1 / 30, innerWidth, innerHeight);
     } };
     (window as unknown as Film).__film = film;
     film.run(0.1);
     film.run(0.1);
-  }, [advance, locked, world]);
+  }, [advance, gl, locked, world]);
   useFrame((_, dt) => {
     adapt(dt);
     const n = warp();
@@ -75,7 +78,7 @@ export function Stage({ world, onFrame, onLost }: { world: GameWorld; onFrame: (
 
 function Post({ high }: { high: boolean }) {
   const common = [
-    <Bloom key="b" intensity={0.28} luminanceThreshold={1.1} luminanceSmoothing={0.3} mipmapBlur />,
+    <Bloom key="b" ref={guardBloom} intensity={0.28} luminanceThreshold={1.1} luminanceSmoothing={0.3} mipmapBlur />,
     <HueSaturation key="h" saturation={0.04} />,
     <BrightnessContrast key="c" brightness={0.0} contrast={0.06} />,
     <Vignette key="v" offset={0.32} darkness={0.42} />,

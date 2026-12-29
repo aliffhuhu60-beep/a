@@ -70,6 +70,23 @@ for (const quality of ['medium', 'high']) test(`draws the creek on ${quality}`, 
   expect(errors).toEqual([]);
 });
 
+// Seen on a tablet: one invalid pixel, spread by bloom, turned the whole picture white.
+for (const [where, chunk] of [['a material', 'tonemapping_fragment'], ['the picture', 'colorspace_fragment']]) test(`an invalid pixel in ${where} does not wash out the screen`, async ({ page }) => {
+  await open(page, { quality: 'medium' });
+  const brightness = () => page.evaluate(() => { const c = document.querySelector('canvas')!, t = document.createElement('canvas'); t.width = t.height = 16; const x = t.getContext('2d')!; x.drawImage(c, 0, 0, 16, 16); const d = x.getImageData(0, 0, 16, 16).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / 768; });
+  await film(page, 0.1, true);
+  const before = await brightness();
+  await page.evaluate((chunk) => window.__world.scene.traverse((o: any) => {
+    if (o.name !== 'water') return;
+    const at = `#include <${chunk}>`;
+    // Written after the material's own check when the chunk is the later one, so bloom has to catch it.
+    o.material.fragmentShader = o.material.fragmentShader.replace(at, `${at === '#include <tonemapping_fragment>' ? '' : at}\nif (int(gl_FragCoord.x) % 40 == 0 && int(gl_FragCoord.y) % 40 == 0) gl_FragColor = vec4(vec3(1.0 / (uTime * 0.0)), 1.0);\n${at === '#include <tonemapping_fragment>' ? at : ''}`);
+    o.material.needsUpdate = true;
+  }), chunk);
+  await film(page, 0.1, true);
+  expect(Math.abs((await brightness()) - before)).toBeLessThan(12);
+});
+
 test('fits the screen on every step @layout', async ({ page }) => {
   {
     await open(page);

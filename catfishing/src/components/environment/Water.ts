@@ -62,12 +62,12 @@ export class Water {
             vec4 r = uRipples[i]; float age = uTime - r.z;
             if (age < 0.0 || age > 3.4) continue;
             vec2 q = p - r.xy; float d = length(q) + 1e-4, x = d - age * 0.52;
-            float w = exp(-abs(x) * 8.0) * exp(-age * 1.35) * r.w * smoothstep(3.4, 2.4, age);
+            float w = exp(-abs(x) * 8.0) * exp(-age * 1.35) * r.w * (1.0 - smoothstep(2.4, 3.4, age));
             float wave = cos(x * 46.0) * w; n += q / d * wave * 2.6; ring += abs(wave);
           }
           vec3 N = normalize(vec3(n.x * 0.12, 1.0, n.y * 0.12));
           vec3 V = normalize(cameraPosition - vW);
-          float fres = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
+          float fres = 0.02 + 0.98 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
 
           vec3 refr; float thick; float alpha = 1.0; float shoreDepth;
           #ifdef REFRACT
@@ -99,7 +99,7 @@ export class Water {
 
           float web = texture2D(uNoise, p * 1.35 + n * 0.02 - vec2(0.0, uTime * 0.10)).g, fine = texture2D(uNoise, p * 3.1 + vec2(uTime * 0.03, -uTime * 0.16)).g;
           float lace = texture2D(uNoise, p * 0.8 - vec2(0.0, uTime * 0.05)).r;
-          float edge = smoothstep(0.055, 0.0, shoreDepth) * smoothstep(0.35, 0.62, lace) * 0.42;
+          float edge = (1.0 - smoothstep(0.0, 0.055, shoreDepth)) * smoothstep(0.35, 0.62, lace) * 0.42;
           float foam = max(edge * (0.35 + web), smoothstep(0.12, 0.9, churn * 1.5 * (0.45 + web * 0.8 + fine * 0.5)));
           foam = max(foam, smoothstep(0.55, 0.95, ring * (0.6 + fine)) * 0.35);
           col = mix(col, vec3(0.92, 0.88, 0.78) * (0.55 + 0.65 * shade), clamp(foam, 0.0, 0.92));

@@ -72,7 +72,7 @@ export function furUniforms(mask: THREE.Texture): FurUniforms {
 }
 
 const BREATH = /* glsl */ `
-  float breathMask = smoothstep(-0.16, -0.05, position.z) * smoothstep(0.17, 0.08, position.z) * smoothstep(0.30, 0.22, position.y) * step(0.14, position.y);
+  float breathMask = smoothstep(-0.16, -0.05, position.z) * (1.0 - smoothstep(0.08, 0.17, position.z)) * (1.0 - smoothstep(0.22, 0.30, position.y)) * step(0.14, position.y);
   transformed += normal * uBreath * breathMask * 0.0035;`;
 
 /** The opaque skin under the fur: same coat, darker roots, follows the same breathing. */
@@ -132,7 +132,7 @@ export function makeFurMaterial(map: THREE.Texture, u: FurUniforms) {
         diffuseColor.rgb *= up * mix(1.0 - uTint, 1.0 + uTint, hairTex.g) * (1.0 - 0.42 * uWet * (1.0 - 0.6 * dot(diffuseColor.rgb, vec3(0.33))));`)
       .replace('#include <opaque_fragment>', `
         // Light that grazes and leaks through the hair tips against the low sun.
-        float graze = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)), 2.6);
+        float graze = pow(1.0 - saturate(dot(normalize(vViewPosition), normal)) + 1e-4, 2.6);
         vec3 sunV = normalize((viewMatrix * vec4(uSun, 0.0)).xyz);
         float behind = saturate(0.35 + 0.65 * dot(normalize(vViewPosition), -sunV));
         outgoingLight += diffuseColor.rgb * vec3(0.15, 0.145, 0.12) * vShell; // light bounced back by the creek

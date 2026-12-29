@@ -75,7 +75,7 @@ const DECL = /* glsl */ `
     float sun = mix(0.14, 1.12, smoothstep(0.40, 0.505, n));
     if (w.y < 0.02) {
       vec2 q = w.xz - uSunDir.xz * w.y * 0.7;
-      sun *= mix(1.0, 0.62 + 2.3 * fxCaustic(q * 1.55), uCaustics * smoothstep(0.02, -0.1, w.y));
+      sun *= mix(1.0, 0.62 + 2.3 * fxCaustic(q * 1.55), uCaustics * (1.0 - smoothstep(-0.1, 0.02, w.y)));
     }
     return sun;
   }`;
@@ -119,7 +119,7 @@ export function withSun<T extends THREE.Material>(m: T, o: FxOptions = {}): T {
     if (o.wet) {
       s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         vec3 fxW = fxWorld();
-        float fxWet = smoothstep(0.10, 0.015, fxW.y + (texture2D(uNoise, fxW.xz * 0.6).r - 0.5) * 0.12);
+        float fxWet = (1.0 - smoothstep(0.015, 0.10, fxW.y + (texture2D(uNoise, fxW.xz * 0.6).r - 0.5) * 0.12));
         diffuseColor.rgb *= mix(1.0, 0.55, fxWet);
         roughnessFactor = mix(roughnessFactor, 0.28, fxWet);`);
     }
