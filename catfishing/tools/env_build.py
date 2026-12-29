@@ -52,7 +52,7 @@ def tex(src, dst, size, alpha=None, q=84):
 
 
 if KIT == "textures":
-    for n in ("ganges_river_pebbles", "forrest_ground_01", "brown_mud_leaves_01", "mossy_rock", "bark_brown_02", "leaves_forest_ground"): tex(f"{PH}/tex/{n}_diff.jpg", f"{OUT}/textures/{n}_diff.webp", 1024); tex(f"{PH}/tex/{n}_nor.jpg", f"{OUT}/textures/{n}_nor.webp", 512)
+    for n in ("ganges_river_pebbles", "forrest_ground_01", "brown_mud_leaves_01", "mossy_rock", "bark_brown_02"): tex(f"{PH}/tex/{n}_diff.jpg", f"{OUT}/textures/{n}_diff.webp", 1024); tex(f"{PH}/tex/{n}_nor.jpg", f"{OUT}/textures/{n}_nor.webp", 512)
     tex(f"{PH}/jacaranda_tree/textures/jacaranda_tree_leaves_diff_1k.jpg", f"{OUT}/environment/trees/leaves.webp", 1024, f"{PH}/jacaranda_tree/alpha.png")
     im = Image.open(f"{PH}/river_walk_1_tonemapped.jpg").convert("RGB"); w, h = im.size
     im.resize((4096, 2048), Image.LANCZOS).crop((0, 0, 4096, 1280)).save(f"{OUT}/environment/forest_backdrop.webp", quality=80, method=6); im.resize((2048, 1024), Image.LANCZOS).crop((0, 0, 2048, 640)).save(f"{OUT}/environment/forest_backdrop_low.webp", quality=78, method=6)

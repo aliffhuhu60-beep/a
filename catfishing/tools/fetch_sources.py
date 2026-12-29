@@ -14,7 +14,7 @@ MODELS = ["rock_moss_set_01", "rock_moss_set_02", "fern_02", "nettle_plant",
           "shrub_sorrel_01", "weed_plant_02", "periwinkle_plant", "grass_medium_01", "root_cluster_01",
           "tree_stump_01", "dead_tree_trunk", "jacaranda_tree", "shrub_01", "moss_01"]
 TEXTURES = ["ganges_river_pebbles", "forrest_ground_01", "brown_mud_leaves_01", "mossy_rock",
-            "bark_brown_02", "leaves_forest_ground"]
+            "bark_brown_02"]
 HDRI = "river_walk_1"
 PLANTS = ["fern_02", "nettle_plant", "shrub_sorrel_01", "weed_plant_02", "periwinkle_plant", "grass_medium_01", "jacaranda_tree"]
 SKETCHFAB = {  # via Objaverse

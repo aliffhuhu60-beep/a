@@ -426,7 +426,7 @@ function waterfall() {
         float white = smoothstep(0.46, 0.72, streak + fall * 0.10 + smoothstep(1.7, 2.2, vUv.y) * 0.14);
         float body = mix(0.34, 0.30, fall);
         vec3 col = mix(vec3(0.20, 0.30, 0.25), vec3(1.0, 0.95, 0.84) * 1.25, white * mix(0.4, 1.0, fall));
-        float spec = pow(saturate(abs(dot(normalize(vN), normalize(vV)))), 2.0);
+        float spec = pow(clamp(abs(dot(normalize(vN), normalize(vV))), 0.0, 1.0), 2.0);
         col += vec3(1.0, 0.8, 0.5) * 0.14 * spec * b;
         gl_FragColor = vec4(col, edge * max(body * (0.6 + a), white * 0.86) * smoothstep(2.22, 2.02, vUv.y + (c - 0.5) * 0.3));
         #include <tonemapping_fragment>
